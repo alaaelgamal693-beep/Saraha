@@ -9,10 +9,21 @@ import { HashEnum } from "../enums/hash.enum.js"
 
 export const auth = ({tokenType = tokenTypeEnum.ACCESS})=>{
     return async (req,res,next)=>{
+        if(!req?.headers?.authorization)UnauthorizedException("not allowed")
     let [prefix, token]= req.headers.authorization.split(" ")
     if(!token){
         BadRequestException("token not provided")
     }
+
+    let {user,payload} = await authLogic(prefix, token ,tokenType)
+    req.user = user
+    req.payload = payload
+    next()
+    }
+}
+
+
+export const authLogic = async(prefix ,token ,tokenType)=>{
 
     switch (prefix){
         case authEnum.basic:
@@ -22,9 +33,10 @@ export const auth = ({tokenType = tokenTypeEnum.ACCESS})=>{
             let user = await ur.findOne({filter : {email}})
             if(!user) NotFoundException("user not found")
                 
-            if(!await myCompare({plainText: password, encrypted: user.password ,lib: HashEnum.argon2})) NotFoundException("user not found")
-            req.user = user
-            next()
+            let correctPasssword = await myCompare({plainText: password , encrypted : user.password })
+
+            if(!correctPasssword)NotFoundException("user not found")
+            return {user}
 
         break
 
@@ -34,15 +46,14 @@ export const auth = ({tokenType = tokenTypeEnum.ACCESS})=>{
                 token,
                 tokenType
             })
-            req.user = await ur.findById({id : payload.sub})
-            req.payload = payload
-            next()
+            let userExists = await ur.findById({id : payload.sub})
+            if(!userExists)NotFoundException("user not exists")
+
+            return{ user:userExists, payload}
             break
 
         default:
             BadRequestException("Invalid auth method")
             break;
-    }
-
     }
 }

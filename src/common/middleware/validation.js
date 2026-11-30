@@ -7,7 +7,9 @@ export const validation = (schema) => {
             params: req.params,
             body: req.body,
             query: req.query,
-            Header: req.headers
+            headers: req.headers,
+            file : req.file,
+            files : req.files
         })
 
         if (!success) {

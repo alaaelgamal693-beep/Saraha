@@ -30,7 +30,7 @@ export const multerMiddleWare = ({storageFolder = "general" , types = fileTypes.
 
     let fileFilter = function(req , file ,cb){
         if(!types.includes(file.mimetype)){
-            cb(new Error("not allowed file type"), false)
+            return cb(new Error("not allowed file type"), false)
         }
         cb(null ,true)
     }
@@ -45,7 +45,11 @@ export const multerMiddleWare = ({storageFolder = "general" , types = fileTypes.
 export const processFile = ({types = fileTypes.image ,storageFolder="general"})=>{
     return async(req,res,next)=>{
         if(req.file){
-            req.file = await checkFile({file ,storageFolder ,types })
+            req.file = await checkFile({
+                file: req.file,
+                storageFolder,
+                types 
+            })
         }else if(Array.isArray(req.files) && req.files.length > 0){
             let data = []
             for(const file of req.files){
