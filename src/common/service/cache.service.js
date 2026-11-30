@@ -1,5 +1,5 @@
 import { keyof } from "zod"
-import { client } from "../../database/repo/redis.connection.js"
+import { client } from "../../database/redis.connection.js"
 
 
 export const set= async({key , value ,ttl})=>{
