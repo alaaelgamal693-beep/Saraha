@@ -1,9 +1,9 @@
-import { exceptions, logoutEnum } from "../../common/index.js"
+import { logoutEnum } from "../../common/index.js"
 import { myHash } from "../../common/security/index.js"
 import { HashEnum, myCompare } from "../../common/index.js"
 import { encryption } from "../../common/security/encryption.js"
 import { createTokens } from "../../common/security/jwt.js"
-import { BadRequestException, ConflictException, NotFoundException, TooManyRequests, UnauthorizedException } from "../../common/utils/exceptions.js"
+import { BadRequestException, ConflictException, ForbiddenException, NotFoundException, TooManyRequests, UnauthorizedException } from "../../common/utils/exceptions.js"
 import {OAuth2Client} from 'google-auth-library'
 import configService from "../../config/config.service.js"
 import ur from "../../database/repo/user.repo.js"
@@ -24,7 +24,7 @@ export const signup = async (data) => {
         projection: { email: 1 }
     })
 
-    if (exists) exceptions.ConflictException("user already exists")
+    if (exists) ConflictException("user already exists")
     data.password = await myHash({plainText: data.password, lib: HashEnum.argon2 })
     data.phone = encryption(data.phone)
     let user = await ur.create({ data })
@@ -69,10 +69,11 @@ const createAndSendOtp = async({user,subject , maxTrails =5 , blockDuration = 90
 export const login = async ({ email, password }) => {
     let user = await ur.findOne({filter:{email}, options: {lean:true}})
     console.log(user)
-    if (!user) exceptions.NotFoundException("user not found")
-    if (!user.confirmEmail) 
+    if (!user) NotFoundException("user not found")
+    if (!user.confirmEmail){
         await createAndSendOtp({user , subject : emailEventsEnum.SIGNUP})
         ForbiddenException("user not confirmed , check your email")
+    }
     let matchPassword = await myCompare({ plainText: password, encrypted: user.password, lib: HashEnum.argon2 })
     if (!matchPassword) exceptions.NotFoundException("user not found")
 
