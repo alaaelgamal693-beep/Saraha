@@ -81,5 +81,13 @@ export const verifyToken = async ({ token, tokenType = tokenTypeEnum.ACCESS }) =
             Math.ceil(user.changeCredenitalsAt.getTime() / 1000) > iat) {
             UnauthorizedException("This token is revoked")
         }
+        let decoded = jwt.decode(token)
+
+console.log({
+    iat: decoded.iat,
+    exp: decoded.exp,
+    now: Math.floor(Date.now() / 1000),
+    remaining: decoded.exp - Math.floor(Date.now() / 1000)
+})
     return jwt.verify(token, getSecret({ tokenType, role: aud[0] }))
 }
