@@ -38,8 +38,19 @@ export default (model)=>{
             if(populate){
                 query.populate(populate)
             }
-
-            return await query.exec()
+            let result = await query.exec()
+            let totalDocs = await model.countDocuments(filter)
+            let currPage = page
+            let totalPages = Math.ceil(totalDocs / limit)
+            let hasNextPage = page < totalPages 
+            let hasPrevPage = page > 1
+            return {result , meta :{
+                total :totalDocs,
+                currPage,
+                totalPages,
+                hasNextPage,
+                hasPrevPage
+            }}
         },
 
 
